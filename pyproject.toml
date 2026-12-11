@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "exam-eval"
+version = "0.1.0"
+description = "An Intelligent Framework for Automated Evaluation of Handwritten Theory Examination Answers"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic>=2.7,<3.0",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+cv = [
+    "pymupdf>=1.24",
+    "pillow>=10.0",
+    "opencv-python-headless>=4.10",
+    "numpy>=1.26",
+    "torch>=2.5",
+    "transformers>=4.46",
+    "jiwer>=3.0",
+]
+nlp = [
+    "sentence-transformers>=3.0",
+    "datasets>=2.20",
+    "scikit-learn>=1.5",
+]
+backend = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy>=2.0",
+    "python-multipart>=0.0.9",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "experiments"]

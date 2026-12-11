@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Roadmap — Automated Handwritten Exam Evaluation</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-elevated: #121826;
+      --bg-card: #161e2e;
+      --bg-hover: #1c263b;
+      --border: #263248;
+      --border-strong: #374867;
+      --text: #e6edf7;
+      --text-muted: #93a4bf;
+      --text-dim: #6c7e9c;
+      --primary: #4f8cff;
+      --primary-soft: rgba(79, 140, 255, 0.14);
+      --success: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.14);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.14);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.14);
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --radius: 12px;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f4f6fb;
+      --bg-elevated: #ffffff;
+      --bg-card: #ffffff;
+      --bg-hover: #f0f4fc;
+      --border: #dce3f0;
+      --border-strong: #bcc8de;
+      --text: #111827;
+      --text-muted: #4b5563;
+      --text-dim: #6b7280;
+      --primary: #2563eb;
+      --primary-soft: rgba(37, 99, 235, 0.1);
+      --success: #16a34a;
+      --success-soft: rgba(22, 163, 74, 0.12);
+      --warning: #d97706;
+      --warning-soft: rgba(217, 119, 6, 0.12);
+      --purple: #7e22ce;
+      --purple-soft: rgba(126, 34, 206, 0.1);
+      --cyan: #0891b2;
+      --cyan-soft: rgba(8, 145, 178, 0.1);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.1);
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 14.5px;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 24px 20px 72px;
+    }
+
+    /* Header */
+    .hero {
+      background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-elevated) 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 26px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      line-height: 1.28;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      max-width: 780px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-hover);
+    }
+
+    .btn-danger:hover {
+      border-color: var(--rose);
+      color: var(--rose);
+      background: var(--rose-soft);
+    }
+
+    /* Overall Progress */
+    .progress-panel {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px 24px;
+      align-items: center;
+    }
+
+    .progress-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .progress-stats {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .progress-bar-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary), var(--success));
+      transition: width 0.3s ease;
+    }
+
+    .kpi-strip {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .kpi {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      min-width: 108px;
+    }
+
+    .kpi-val {
+      font-size: 17px;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .kpi-lbl {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Sticky Controls & Phase Nav */
+    .sticky-bar {
+      position: sticky;
+      top: 10px;
+      z-index: 30;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      backdrop-filter: blur(10px);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      padding: 5px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .pill.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 240px;
+      max-width: 340px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+
+    .phase-jump {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: thin;
+    }
+
+    .jump-chip {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .jump-chip:hover {
+      border-color: var(--primary);
+      color: var(--text);
+    }
+
+    .jump-chip.done {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .jump-count {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.85;
+    }
+
+    /* Phase Card */
+    .phase-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 18px;
+      overflow: hidden;
+      transition: border-color 0.2s ease;
+    }
+
+    .phase-card.phase-complete {
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    .phase-header {
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .phase-header:hover {
+      background: var(--bg-hover);
+    }
+
+    .phase-title-group {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      flex: 1 1 420px;
+    }
+
+    .phase-num {
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid rgba(79, 140, 255, 0.3);
+    }
+
+    .phase-complete .phase-num {
+      background: var(--success-soft);
+      color: var(--success);
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .phase-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .phase-subtitle {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .phase-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .phase-progress-mini {
+      width: 110px;
+      height: 7px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .phase-progress-mini-fill {
+      height: 100%;
+      background: var(--success);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .phase-counter {
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      min-width: 52px;
+      text-align: right;
+    }
+
+    .chevron {
+      font-size: 13px;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+
+    .phase-card.collapsed .chevron {
+      transform: rotate(-90deg);
+    }
+
+    .phase-body {
+      padding: 12px 18px 18px;
+    }
+
+    .phase-card.collapsed .phase-body {
+      display: none;
+    }
+
+    .phase-rule {
+      background: var(--bg);
+      border-left: 3px solid var(--warning);
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .phase-rule strong {
+      color: var(--warning);
+    }
+
+    /* Todo Item */
+    .todo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .todo-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      transition: all 0.15s ease;
+    }
+
+    .todo-item:hover {
+      border-color: var(--border-strong);
+    }
+
+    .todo-item.completed {
+      border-color: rgba(34, 197, 94, 0.35);
+      background: rgba(34, 197, 94, 0.05);
+    }
+
+    .todo-item.hidden-by-filter {
+      display: none;
+    }
+
+    /* Todo Button */
+    .todo-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 112px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      transition: all 0.15s ease;
+      margin-top: 1px;
+    }
+
+    .todo-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .todo-item.completed .todo-btn {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .todo-btn-icon {
+      display: inline-flex;
+      width: 15px;
+      height: 15px;
+      border-radius: 4px;
+      border: 1.5px solid currentColor;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      line-height: 1;
+    }
+
+    .todo-item.completed .todo-btn-icon {
+      background: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+
+    .todo-main {
+      min-width: 0;
+    }
+
+    .todo-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 4px;
+    }
+
+    .step-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-dim);
+    }
+
+    .todo-title {
+      font-weight: 650;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .todo-item.completed .todo-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    .tag-setup { background: var(--primary-soft); color: var(--primary); }
+    .tag-data { background: var(--cyan-soft); color: var(--cyan); }
+    .tag-cv { background: var(--purple-soft); color: var(--purple); }
+    .tag-nlp { background: var(--primary-soft); color: var(--primary); }
+    .tag-llm { background: var(--warning-soft); color: var(--warning); }
+    .tag-research { background: var(--rose-soft); color: var(--rose); }
+    .tag-infra { background: var(--cyan-soft); color: var(--cyan); }
+    .tag-gate { background: var(--success-soft); color: var(--success); }
+
+    .todo-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .todo-details {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      display: none;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .todo-item.expanded .todo-details {
+      display: block;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .detail-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+
+    .detail-box-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-dim);
+      margin-bottom: 2px;
+    }
+
+    .note-input {
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+
+    .note-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .details-toggle {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .details-toggle:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    /* Phase Gate Footer */
+    .phase-gate-box {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px dashed rgba(34, 197, 94, 0.45);
+      background: var(--success-soft);
+      font-size: 12.5px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .phase-gate-box strong {
+      color: var(--success);
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--text);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      color: var(--text-muted);
+      display: none;
+    }
+
+    @media (max-width: 680px) {
+      .progress-panel {
+        grid-template-columns: 1fr;
+      }
+      .todo-item {
+        grid-template-columns: 1fr;
+      }
+      .todo-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Hero Summary -->
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow">B.Tech AI Engineering Capstone Roadmap</div>
+          <h1>Automated Evaluation of Handwritten Theory Examination Answers</h1>
+          <p class="subtitle">
+            Strict dependency-ordered implementation plan (Phases 0 &rarr; 8). Click <strong>Mark Done</strong> on any task to track progress locally in your browser (saved automatically in <code>localStorage</code>).
+          </p>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn" id="themeBtn" type="button">Light / Dark</button>
+          <button class="btn" id="expandAllBtn" type="button">Expand Details</button>
+          <button class="btn" id="collapseAllBtn" type="button">Collapse Details</button>
+          <button class="btn" id="exportBtn" type="button">Export JSON</button>
+          <button class="btn" id="importBtn" type="button">Import JSON</button>
+          <input type="file" id="importFile" accept=".json" hidden />
+          <button class="btn btn-danger" id="resetBtn" type="button">Reset Progress</button>
+        </div>
+      </div>
+
+      <div class="progress-panel">
+        <div>
+          <div class="progress-label-row">
+            <span>Overall Project Completion</span>
+            <span class="progress-stats" id="overallText">0 / 0 tasks (0%)</span>
+          </div>
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="overallFill"></div>
+          </div>
+        </div>
+        <div class="kpi-strip">
+          <div class="kpi">
+            <div class="kpi-val" id="kpiPhases">0 / 9</div>
+            <div class="kpi-lbl">Phases Done</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val" id="kpiRemaining">0</div>
+            <div class="kpi-lbl">Tasks Left</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val" id="kpiNext">P0.1</div>
+            <div class="kpi-lbl">Next Step</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Sticky Filter & Navigation Bar -->
+    <nav class="sticky-bar" aria-label="Roadmap Filters and Phase Navigation">
+      <div class="controls-row">
+        <div class="filter-pills" role="group" aria-label="Task status filter">
+          <button class="pill active" data-filter="all" type="button">All Tasks</button>
+          <button class="pill" data-filter="pending" type="button">Pending</button>
+          <button class="pill" data-filter="completed" type="button">Completed</button>
+          <button class="pill" data-filter="research" type="button">Research &amp; Eval</button>
+          <button class="pill" data-filter="gate" type="button">Phase Gates</button>
+        </div>
+        <div class="search-wrap">
+          <input id="searchInput" class="search-input" type="search" placeholder="Search step, model, dataset (e.g. TrOCR, NLI, Mendeley)..." />
+        </div>
+      </div>
+      <div class="phase-jump" id="phaseJump"></div>
+    </nav>
+
+    <!-- Roadmap Container -->
+    <main id="roadmapRoot"></main>
+    <div id="emptyState" class="empty-state">No tasks match your current filter or search query.</div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "cv_nlp_exam_eval_roadmap_v1";
+
+    const ROADMAP = [
+      {
+        id: "P0",
+        num: "0",
+        title: "Phase 0 — Environment, Hardware Plan & Modular Scaffold",
+        subtitle: "Lock architecture contracts, Python environment, and folder layout before touching datasets or models.",
+        rule: "Why first: Defining typed schemas and staged GPU memory rules early prevents rewriting CV, NLP, and FastAPI glue later.",
+        gate: "Editable package installs cleanly, hardware/LLM serving choice is finalized, and Pydantic schema unit tests pass.",
+        tasks: [
+          {
+            id: "P0.1",
+            title: "Audit compute hardware & select LLM serving strategy",
+            tag: "Setup",
+            tagClass: "tag-setup",
+            desc: "Check local GPU VRAM (e.g., 8GB/12GB/16GB or Colab T4) and decide how to run Qwen2.5-7B-Instruct (4-bit GGUF via Ollama vs. vLLM guided_json vs. API) alongside sequential CV -> NLP batching.",
+            how: "Never load TrOCR, SBERT, DeBERTa, and a 7B LLM into VRAM simultaneously on <=16GB GPUs; run CV batch -> free CUDA cache -> run NLP/LLM batch.",
+            output: "Documented compute plan in README / .env.example",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P0.2",
+            title: "Initialize Git repository, .gitignore & Python 3.10+ venv",
+            tag: "Setup",
+            tagClass: "tag-setup",
+            desc: "Set up virtual environment, pyproject.toml, and strict .gitignore excluding raw PDFs, dataset images, checkpoints, and .env secrets.",
+            how: "Pin core library versions (PyTorch, transformers, sentence-transformers, pymupdf, opencv-python-headless, pydantic, pytest).",
+            output: "pyproject.toml, .gitignore, clean venv",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P0.3",
+            title: "Create modular project folder structure",
+            tag: "Setup",
+            tagClass: "tag-setup",
+            desc: "Create src/exam_eval/ (cv, nlp, scoring, pipeline, schemas), configs/, data/, experiments/, backend/, frontend/, and tests/.",
+            how: "Keep core AI pipelines completely independent of FastAPI and React so Phases 1-6 can be benchmarked cleanly from CLI scripts.",
+            output: "Verified directory skeleton",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P0.4",
+            title: "Define typed Pydantic data contracts across CV, NLP & Scoring",
+            tag: "Setup",
+            tagClass: "tag-setup",
+            desc: "Implement schemas for PageImage, LineSegment, RecognizedAnswer (with bbox + word confidences), RubricCriterion, CriterionEvaluation, and QuestionScore.",
+            how: "Ensure every recognized line preserves (sheet_id, page_no, question_id, line_id, bbox, crop_path) for UI evidence linking.",
+            output: "src/exam_eval/schemas/*.py + passing pytest contract tests",
+            isResearch: false,
+            isGate: true
+          }
+        ]
+      },
+      {
+        id: "P1",
+        num: "1",
+        title: "Phase 1 — Dataset Acquisition, Annotation & Writer-Disjoint Splits",
+        subtitle: "Collect CV and NLP datasets accurately, respect licenses, and prevent writer leakage before any training.",
+        rule: "Critical correction: microsoft/trocr-base-handwritten is ALREADY fine-tuned on IAM; Mendeley has 20 MCQs + 15 Short Answers (not long essays) and no line transcriptions.",
+        gate: "All public datasets verified, pilot custom sheets transcribed, and writer-disjoint train/val/test JSON manifests locked.",
+        tasks: [
+          {
+            id: "P1.1",
+            title: "Register & download IAM Handwriting Database (v3.0)",
+            tag: "Data",
+            tagClass: "tag-data",
+            desc: "Obtain non-commercial academic access from FKI (University of Bern) for forms (1,539 pages) and lines (13,353 lines, 657 writers).",
+            how: "Use IAM strictly to benchmark line segmentation and sanity-test preprocessing—NOT to claim fine-tuning novelty on TrOCR.",
+            output: "data/raw/iam/ verified against XML metadata",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P1.2",
+            title: "Download & audit Mendeley Exam Dataset (sf3kvjwknt.1)",
+            tag: "Data",
+            tagClass: "tag-data",
+            desc: "Download 50 student PDFs, answerkey.txt, digitally corrected PDFs, and Teacher_manual_marks_Anonymized.csv (CC BY 4.0).",
+            how: "Separate Q1-Q20 (MCQs, 1 mark each) from Q21-Q35 (15 Short Answer questions) so subjective NLP/ASAG grading runs ONLY on the 15 short answers.",
+            output: "Parsed Mendeley metadata manifest + clean short-answer CSV",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P1.3",
+            title: "Manually transcribe a subset of Mendeley short-answer lines",
+            tag: "Data",
+            tagClass: "tag-data",
+            desc: "Create exact line-level text ground truth for 15-25 Mendeley student scripts (short-answer sections only) to enable out-of-domain exam CER/WER measurement.",
+            how: "Save crops + exact strings + writer IDs in JSONL format using a simple annotation script or spreadsheet.",
+            output: "data/annotations/mendeley_lines_gt.jsonl",
+            isResearch: true,
+            isGate: false
+          },
+          {
+            id: "P1.4",
+            title: "Download & inspect Hugging Face ASAG NLP datasets",
+            tag: "Data",
+            tagClass: "tag-data",
+            desc: "Load nkazi/SciEntsBank (10,804 rows, 5/3/2-way labels), nkazi/MohlerASAG (~2,273 rows), and Meyerger/ASAG2024 (~19k triplets / 56.6k rows).",
+            how: "Verify exact column names, score scales, and note that none of these public datasets contain multi-concept criterion breakdowns.",
+            output: "Cached HF datasets + exploratory inspection script",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P1.5",
+            title: "Design standardized exam sheet template for custom pilot data",
+            tag: "Data",
+            tagClass: "tag-data",
+            desc: "Create a printable answer-sheet template with a clear left Question-Number margin column and clean writing space for collecting real theory answers.",
+            how: "Standardized margin layout keeps Phase 2 OpenCV segmentation deterministic and reliable before attempting arbitrary layouts.",
+            output: "Printable PDF template + layout geometry spec",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P1.6",
+            title: "Collect & annotate custom pilot dataset (300-500 theory responses)",
+            tag: "Data",
+            tagClass: "tag-data",
+            desc: "Collect anonymized multi-writer handwritten theory answers with questions, reference answers, concept rubrics, exact line transcriptions, per-concept labels, and faculty marks.",
+            how: "Include varied handwriting styles, technical vocabulary, partial-credit answers, and occasional struck-out lines to reflect real exams.",
+            output: "data/annotations/custom_pilot_dataset.jsonl",
+            isResearch: true,
+            isGate: false
+          },
+          {
+            id: "P1.7",
+            title: "Lock writer-disjoint train / val / test manifests",
+            tag: "Data",
+            tagClass: "tag-data",
+            desc: "Split IAM, Mendeley, and Custom Pilot data strictly by writer_id (e.g., 70% train / 15% val / 15% test) and assert zero writer overlap.",
+            how: "Write an automated split integrity test: set(train_writers).isdisjoint(test_writers) must pass before any training begins.",
+            output: "data/interim/splits.json + verified split integrity test",
+            isResearch: true,
+            isGate: true
+          }
+        ]
+      },
+      {
+        id: "P2",
+        num: "2",
+        title: "Phase 2 — Computer Vision Pipeline & Pretrained TrOCR Baseline",
+        subtitle: "Build end-to-end document ingestion, layout/question segmentation, line cropping, and Model 1 baseline OCR.",
+        rule: "Crucial rule: Run OpenCV thresholding ONLY on a temporary segmentation mask—feed grayscale or light-CLAHE crops (with aspect-ratio-safe padding) to TrOCR.",
+        gate: "Question ID accuracy, line segmentation F1, and Model 1 baseline CER/WER + Technical-Term Error Rate recorded on validation set.",
+        tasks: [
+          {
+            id: "P2.1",
+            title: "Implement PDF-to-image ingestion (PyMuPDF + Pillow)",
+            tag: "CV",
+            tagClass: "tag-cv",
+            desc: "Convert uploaded PDFs into ordered PNGs at 200-300 DPI, standardize EXIF orientation for photos, and assign sheet_id + page_number.",
+            how: "Implement src/exam_eval/cv/ingestion.py with unit tests for multi-page PDF ordering and bad-file error handling.",
+            output: "src/exam_eval/cv/ingestion.py",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P2.2",
+            title: "Implement adaptive OpenCV preprocessing module",
+            tag: "CV",
+            tagClass: "tag-cv",
+            desc: "Build configurable functions for grayscale conversion, light denoising, Hough/projection deskewing, CLAHE, and optional perspective correction.",
+            how: "Keep every operation toggleable via cv_config.yaml so preprocessing ablations can test each step cleanly.",
+            output: "src/exam_eval/cv/preprocess.py",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P2.3",
+            title: "Implement margin detection & ruled-line suppression",
+            tag: "CV",
+            tagClass: "tag-cv",
+            desc: "Separate left Question-Number margin from the writing body and detect/remove horizontal ruled paper lines on the segmentation mask.",
+            how: "Use morphological horizontal kernels on an inverted binary mask to isolate printed ruled lines without deleting handwritten ascenders/descenders.",
+            output: "src/exam_eval/cv/layout.py",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P2.4",
+            title: "Build cross-page question-wise answer segmentation",
+            tag: "CV",
+            tagClass: "tag-cv",
+            desc: "Detect question markers (Q1, 1(a), Ans 2) in the margin zone and maintain a state machine carrying active_question_id across page breaks.",
+            how: "Handle out-of-order answers and multi-page continuations cleanly; validate question-mapping accuracy on Mendeley + custom pages.",
+            output: "Question association logic + accuracy test",
+            isResearch: true,
+            isGate: false
+          },
+          {
+            id: "P2.5",
+            title: "Build handwritten line segmentation & strikeout filtering",
+            tag: "CV",
+            tagClass: "tag-cv",
+            desc: "Use smoothed Horizontal Projection Profiles + Connected Component Analysis (CCA) to split paragraphs into single-line crops with original bbox coordinates.",
+            how: "Add aspect-ratio-safe whitespace padding around every crop and suppress heavily crossed-out/struck-out horizontal blobs.",
+            output: "src/exam_eval/cv/segmentation.py + IAM/pilot line F1 benchmark",
+            isResearch: true,
+            isGate: false
+          },
+          {
+            id: "P2.6",
+            title: "Integrate Pretrained TrOCR (Model 1) with beam search",
+            tag: "CV",
+            tagClass: "tag-cv",
+            desc: "Load microsoft/trocr-base-handwritten, batch single-line crops with num_beams=4, and extract decoded text alongside generation transition scores.",
+            how: "Pad wide lines cleanly before TrOCRProcessor's 384x384 resize so long lines are not severely squashed horizontally.",
+            output: "src/exam_eval/cv/trocr_recognizer.py",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P2.7",
+            title: "Implement text reconstruction with line-ID & bbox mapping",
+            tag: "CV",
+            tagClass: "tag-cv",
+            desc: "Sort recognized lines strictly by (question_id, page_no, y1, x1) and map character spans back to line_id and pixel bboxes.",
+            how: "Output complete RecognizedAnswer JSON matching Phase 0 Pydantic contracts.",
+            output: "Structured CV output generator + contract test",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P2.8",
+            title: "Run preprocessing ablation & benchmark Model 1 baseline",
+            tag: "Research",
+            tagClass: "tag-research",
+            desc: "Compare raw grayscale vs. CLAHE vs. adaptive binarization on validation exam lines using CER, WER, and Technical-Term Error Rate.",
+            how: "Select the preprocessing preset that achieves lowest CER/WER on unseen validation handwriting.",
+            output: "experiments/eval_ocr.py + baseline CV benchmark table",
+            isResearch: true,
+            isGate: true
+          }
+        ]
+      },
+      {
+        id: "P3",
+        num: "3",
+        title: "Phase 3 — NLP Semantic Grounding & NLI Baseline (Clean Text)",
+        subtitle: "Validate text understanding, evidence localization, and entailment accuracy on clean ground-truth text first.",
+        rule: "Important: Test NLP in isolation on clean text BEFORE plugging in noisy OCR so CV errors and NLP weaknesses are never confused.",
+        gate: "SBERT evidence retrieval recall and DeBERTa NLI Macro-F1 benchmarked on SciEntsBank, MohlerASAG, and custom rubric val set.",
+        tasks: [
+          {
+            id: "P3.1",
+            title: "Build domain-safe text cleaner & line-aware sentence splitter",
+            tag: "NLP",
+            tagClass: "tag-nlp",
+            desc: "Rejoin line-break hyphens, normalize OCR punctuation artifacts, split sentences, and preserve technical acronyms/terms while tracking source line_ids.",
+            how: "Avoid generic auto-correct dictionaries that corrupt domain terms (e.g., turning 'backprop' or 'epochs' into unrelated English words).",
+            output: "src/exam_eval/nlp/cleaner.py",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P3.2",
+            title: "Implement Sentence-BERT evidence retriever",
+            tag: "NLP",
+            tagClass: "tag-nlp",
+            desc: "Encode student sentences and faculty rubric criteria with BAAI/bge-base-en-v1.5 (or all-mpnet-base-v2) to retrieve top-k candidate lines and bounding boxes.",
+            how: "Use cosine similarity strictly for evidence localization and highlighting—never as a standalone correctness grader.",
+            output: "src/exam_eval/nlp/retriever.py",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P3.3",
+            title: "Implement NLI Cross-Encoder criterion verifier",
+            tag: "NLP",
+            tagClass: "tag-nlp",
+            desc: "Integrate MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli (or cross-encoder/nli-deberta-v3-base) with Premise = 2-sentence student window and Hypothesis = rubric criterion.",
+            how: "Passing a 2-sentence sliding window (or full short answer) prevents pronoun coreference loss ('It learns patterns'). Map 3-way probs -> 4-way status thresholds.",
+            output: "src/exam_eval/nlp/nli_verifier.py",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P3.4",
+            title: "Benchmark NLP baseline on SciEntsBank, Mohler & Custom Val",
+            tag: "Research",
+            tagClass: "tag-research",
+            desc: "Measure Precision, Recall, Macro-F1 (SciEntsBank & Custom Criterion labels) and correlation (MohlerASAG / ASAG2024) on clean ground-truth text.",
+            how: "Record clean-text upper-bound performance for SBERT-only and NLI-only baselines.",
+            output: "Baseline NLP benchmark report (clean text)",
+            isResearch: true,
+            isGate: true
+          }
+        ]
+      },
+      {
+        id: "P4",
+        num: "4",
+        title: "Phase 4 — Structured LLM Evaluation & Deterministic Scoring Engine",
+        subtitle: "Combine contextual LLM reasoning with strict JSON constraints and pure Python deterministic rubric math.",
+        rule: "Strict separation: The LLM outputs per-criterion statuses + verbatim quotes + justifications ONLY; Python computes every numeric mark.",
+        gate: "100% Pydantic JSON parse rate, scoring unit tests green, and full pipeline beats holistic-LLM and similarity-only baselines on clean text.",
+        tasks: [
+          {
+            id: "P4.1",
+            title: "Build structured LLM evaluator (Qwen2.5-7B / API with JSON schema)",
+            tag: "LLM",
+            tagClass: "tag-llm",
+            desc: "Pass Question, Reference Answer, Criterion List, Full Recognized Text, SBERT Evidence, NLI Probs, and OCR Flags at low temperature (0.0-0.1) using guided JSON decoding.",
+            how: "Use vLLM guided_json or Ollama JSON format schema + Pydantic retry wrapper to guarantee structured CriterionEvaluation outputs.",
+            output: "src/exam_eval/nlp/llm_evaluator.py",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P4.2",
+            title: "Implement deterministic Python rubric scoring engine",
+            tag: "LLM",
+            tagClass: "tag-llm",
+            desc: "Map validated criterion statuses (fully_met / partially_met / not_met / contradicted) to faculty weights, enforce caps/optional-question rules, and log audit traces.",
+            how: "Write exhaustive pytest unit tests verifying determinism, negative/overflow rejection, partial credit rounding, and question totals.",
+            output: "src/exam_eval/scoring/rubric_engine.py + tests/test_scoring_engine.py",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P4.3",
+            title: "Evaluate clean-text grading vs. holistic & similarity baselines",
+            tag: "Research",
+            tagClass: "tag-research",
+            desc: "Compare (a) SBERT cosine-only, (b) NLI-only, (c) Holistic direct LLM grading, and (d) Your criterion-grounded LLM + Python scorer using MAE, RMSE, QWK, and Macro-F1.",
+            how: "Run across MohlerASAG, Mendeley clean subset (if applicable), and Custom Pilot Val split.",
+            output: "experiments/eval_grading.py + Phase 4 comparison table",
+            isResearch: true,
+            isGate: true
+          }
+        ]
+      },
+      {
+        id: "P5",
+        num: "5",
+        title: "Phase 5 — Confidence Calibration & Cross-Stage Verification Gate",
+        subtitle: "Bridge CV uncertainty and NLP/LLM agreement to catch grading-critical OCR errors before marks are finalized.",
+        rule: "Key insight: TrOCR gives subword token probs without word bboxes—aggregate BPE tokens via 'Ġ' markers and calibrate raw softmax overconfidence on validation data.",
+        gate: "Confidence calibrator ECE/AUROC verified and OCR error-propagation study quantifies ΔMAE / ΔQWK vs. faculty review rate.",
+        tasks: [
+          {
+            id: "P5.1",
+            title: "Aggregate TrOCR subword scores into word-level uncertainty features",
+            tag: "CV",
+            tagClass: "tag-cv",
+            desc: "Use model.compute_transition_scores(..., normalize_logits=True) and group RoBERTa 'Ġ' tokens into words to compute min_prob, mean_prob, entropy, beam margin, and ink-to-text ratio.",
+            how: "Check abnormally short outputs vs. cropped ink width to flag possible skipped/omitted handwritten words.",
+            output: "Word-confidence extractor inside src/exam_eval/cv/confidence.py",
+            isResearch: true,
+            isGate: false
+          },
+          {
+            id: "P5.2",
+            title: "Train & validate OCR confidence calibrator (ECE & AUROC)",
+            tag: "Research",
+            tagClass: "tag-research",
+            desc: "Fit Logistic Regression / Temperature Scaling mapping word confidence features -> probability of word recognition error on validation lines.",
+            how: "Verify calibration reliability curve and compute Expected Calibration Error (ECE) and error-detection AUROC.",
+            output: "experiments/calibrate_confidence.py + saved calibrator artifact",
+            isResearch: true,
+            isGate: false
+          },
+          {
+            id: "P5.3",
+            title: "Implement targeted line re-recognition fallback",
+            tag: "CV",
+            tagClass: "tag-cv",
+            desc: "For lines containing low-confidence words, automatically re-run TrOCR with 2-3 preprocessing variants (CLAHE/deskew) + higher beam search (num_beams=6) or word-gap splits.",
+            how: "Compare consensus vs. confidence boost before deciding whether human faculty review is still needed.",
+            output: "Re-recognition loop in confidence.py",
+            isResearch: true,
+            isGate: false
+          },
+          {
+            id: "P5.4",
+            title: "Implement cross-stage verification gate (OCR + NLI/LLM conflict)",
+            tag: "NLP",
+            tagClass: "tag-nlp",
+            desc: "Route an answer to Faculty Review if: (1) uncertain OCR word overlaps/abuts rubric keywords, (2) NLI and LLM strongly disagree, or (3) evidence coverage is borderline.",
+            how: "Keep routing reasons human-readable (e.g., 'Low OCR conf on keyword \"patents\" in Line 3') for the UI.",
+            output: "src/exam_eval/scoring/verification_gate.py",
+            isResearch: true,
+            isGate: false
+          },
+          {
+            id: "P5.5",
+            title: "Run OCR Error Propagation & Recovery Study",
+            tag: "Research",
+            tagClass: "tag-research",
+            desc: "Evaluate identical answers under 3 settings: (1) Clean Ground-Truth Text, (2) Raw Pretrained TrOCR, (3) Confidence-Gated Re-recognition + Simulated Review Correction.",
+            how: "Measure MAE/QWK degradation from OCR errors and % of score error recovered vs. % of answers sent to faculty review.",
+            output: "OCR Error Propagation experiment results & threshold curves",
+            isResearch: true,
+            isGate: true
+          }
+        ]
+      },
+      {
+        id: "P6",
+        num: "6",
+        title: "Phase 6 — Custom Model Fine-Tuning & Research Ablations",
+        subtitle: "Fine-tune Model 2 (TrOCR) and NLI Cross-Encoder on domain data with MLflow tracking and strict writer-disjoint validation.",
+        rule: "Evidence rule: Only introduce optional LLM LoRA or YOLOv8 layout detection if baseline error analysis proves your data size & failure modes justify them.",
+        gate: "Pretrained vs. Fine-tuned comparison tables completed with statistically sound writer-independent test evaluation.",
+        tasks: [
+          {
+            id: "P6.1",
+            title: "Configure MLflow experiment tracking",
+            tag: "Infra",
+            tagClass: "tag-infra",
+            desc: "Log hyperparameters, dataset split hashes, CER, WER, ECE, Macro-F1, MAE, RMSE, and QWK across every training run.",
+            how: "Ensure model checkpoints are versioned cleanly so FastAPI can swap Model 1 and Model 2 via config.",
+            output: "Local MLflow tracking directory + logging utility",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P6.2",
+            title: "Fine-tune TrOCR (Model 2) on exam-domain handwritten lines",
+            tag: "CV",
+            tagClass: "tag-cv",
+            desc: "Fine-tune microsoft/trocr-base-handwritten on writer-disjoint custom exam lines + transcribed Mendeley lines using light augmentations (rotation, contrast jitter).",
+            how: "Monitor validation CER every epoch with early stopping; compare directly against Model 1 on held-out unseen writers.",
+            output: "experiments/train_trocr.py + Model 2 checkpoint + Model 1 vs. 2 table",
+            isResearch: true,
+            isGate: false
+          },
+          {
+            id: "P6.3",
+            title: "Fine-tune NLI / Cross-Encoder on SciEntsBank + custom pairs",
+            tag: "NLP",
+            tagClass: "tag-nlp",
+            desc: "Fine-tune DeBERTa-v3 Cross-Encoder into a 4-class criterion evaluator (Supported, Partially Supported, Not Established, Contradicted) using SciEntsBank + custom train pairs.",
+            how: "Compare fine-tuned NLI vs. pretrained zero-shot NLI on held-out custom rubric test answers.",
+            output: "experiments/train_nli.py + fine-tuned NLI comparison",
+            isResearch: true,
+            isGate: false
+          },
+          {
+            id: "P6.4",
+            title: "Evaluate optional upgrades (YOLOv8 layout / LLM LoRA) if needed",
+            tag: "Research",
+            tagClass: "tag-research",
+            desc: "Add YOLOv8 layout detector ONLY if OpenCV margin/line segmentation struggles on messy sheets; explore LLM LoRA ONLY if >500-1000 clean rubric-JSON pairs exist.",
+            how: "Document quantitative justification whether optional components were adopted or ruled out.",
+            output: "Error analysis memo & final model config freeze",
+            isResearch: true,
+            isGate: true
+          }
+        ]
+      },
+      {
+        id: "P7",
+        num: "7",
+        title: "Phase 7 — Full Web Application, API, Database & Docker Integration",
+        subtitle: "Wrap the validated AI pipeline inside FastAPI, Celery/Redis, Postgres/MinIO, and the React + TypeScript portals.",
+        rule: "Engineering rule: Backend services call src/exam_eval/pipeline directly—do not duplicate AI logic inside FastAPI routes.",
+        gate: "Full upload -> async evaluation -> faculty OCR/mark review -> re-evaluate -> marksheet export works inside Docker Compose.",
+        tasks: [
+          {
+            id: "P7.1",
+            title: "Build SQLAlchemy models, database & file storage adapters",
+            tag: "Infra",
+            tagClass: "tag-infra",
+            desc: "Implement DB schemas (Exams, Questions, Rubrics, AnswerSheets, RecognizedLines, CriterionEvaluations, AuditLogs) supporting SQLite/Postgres and Local/MinIO storage.",
+            how: "Store immutable audit logs whenever faculty edits recognized text or overrides marks.",
+            output: "backend/db/ + backend/services/storage.py",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P7.2",
+            title: "Build FastAPI REST endpoints & role-based access",
+            tag: "Infra",
+            tagClass: "tag-infra",
+            desc: "Implement endpoints for faculty exam/rubric setup, staff multi-PDF upload, job status polling, review submission, single-question re-evaluation, and report export.",
+            how: "Reuse Pydantic schemas from src/exam_eval/schemas for request/response validation.",
+            output: "backend/main.py + backend/api/*.py + pytest API tests",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P7.3",
+            title: "Configure Redis + Celery async evaluation worker",
+            tag: "Infra",
+            tagClass: "tag-infra",
+            desc: "Offload multi-page CV + NLP + LLM inference to Celery background tasks with per-sheet progress updates and safe GPU memory cleanup.",
+            how: "Handle failed/corrupt uploads gracefully with actionable error states in the staff portal.",
+            output: "backend/workers/eval_tasks.py",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P7.4",
+            title: "Build React + TypeScript Frontend (4 Core Portals)",
+            tag: "Infra",
+            tagClass: "tag-infra",
+            desc: "Develop: (1) Faculty Exam & Rubric Setup, (2) Exam Staff Batch Upload & Status Tracker, (3) AI Review Dashboard (image line overlay + highlighted uncertain words + text/mark editor), and (4) Results & Audit Export.",
+            how: "Highlight evidence bounding boxes on the scanned image whenever faculty clicks a rubric criterion.",
+            output: "frontend/src/pages/* + frontend/src/components/*",
+            isResearch: false,
+            isGate: false
+          },
+          {
+            id: "P7.5",
+            title: "Containerize stack with Docker Compose & run integration tests",
+            tag: "Infra",
+            tagClass: "tag-infra",
+            desc: "Create docker-compose.yml (PostgreSQL, Redis, MinIO, FastAPI, Celery worker, React frontend) and test complete end-to-end user flows.",
+            how: "Test PDF upload -> flagged review -> manual OCR fix -> deterministic re-score -> CSV/PDF marksheet download.",
+            output: "docker-compose.yml + passing E2E integration test",
+            isResearch: false,
+            isGate: true
+          }
+        ]
+      },
+      {
+        id: "P8",
+        num: "8",
+        title: "Phase 8 — Final Unseen Testing, System Benchmarking & Defense Prep",
+        subtitle: "Run locked test-set evaluation (touched once!), benchmark latency/workload savings, and compile research report.",
+        rule: "Scientific hygiene: Evaluate on the held-out unseen writer test set ONLY after all hyperparameters and thresholds are frozen.",
+        gate: "All CV, NLP, Scoring, Confidence, and System metrics finalized; limitations documented; ready for B.Tech viva & demo.",
+        tasks: [
+          {
+            id: "P8.1",
+            title: "Run final locked evaluation on unseen writers & Mendeley short answers",
+            tag: "Research",
+            tagClass: "tag-research",
+            desc: "Evaluate the frozen pipeline once on held-out test writers (CER, WER, Macro-F1, MAE, RMSE, QWK) and Mendeley 15 short answers vs. teacher CSV marks.",
+            how: "Compare against all baselines without tuning any threshold on the test set.",
+            output: "Final locked test metrics table",
+            isResearch: true,
+            isGate: false
+          },
+          {
+            id: "P8.2",
+            title: "Benchmark system latency, review rate & human effort reduction",
+            tag: "Research",
+            tagClass: "tag-research",
+            desc: "Measure end-to-end seconds/page, seconds/answer-sheet, % of answers flagged for faculty review, and manual correction time saved.",
+            how: "Break down time across CV preprocessing, TrOCR, SBERT/NLI, and LLM stages.",
+            output: "System performance & latency breakdown chart",
+            isResearch: true,
+            isGate: false
+          },
+          {
+            id: "P8.3",
+            title: "Document scope boundaries, error analysis & thesis deliverables",
+            tag: "Research",
+            tagClass: "tag-research",
+            desc: "Compile failure case studies (handwriting legibility limits, diagram/equation exclusion, layout constraints), complete B.Tech report, slides, and live demo script.",
+            how: "Prepare concise explanations linking every architectural choice to empirical evidence from Phases 2-8.",
+            output: "Final Project Report, Demo Video/Script & Defense Deck",
+            isResearch: true,
+            isGate: true
+          }
+        ]
+      }
+    ];
+
+    // State Management
+    let state = {
+      completed: {},
+      notes: {},
+      collapsed: {},
+      expandedTasks: {},
+      filter: "all",
+      search: "",
+      theme: "dark"
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {
+        console.warn("Could not read localStorage state:", e);
+      }
+      document.documentElement.setAttribute("data-theme", state.theme || "dark");
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Could not save localStorage state:", e);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function matchesFilter(task) {
+      const isDone = Boolean(state.completed[task.id]);
+      if (state.filter === "pending" && isDone) return false;
+      if (state.filter === "completed" && !isDone) return false;
+      if (state.filter === "research" && !task.isResearch) return false;
+      if (state.filter === "gate" && !task.isGate) return false;
+
+      if (state.search.trim()) {
+        const q = state.search.trim().toLowerCase();
+        const hay = `${task.id} ${task.title} ${task.tag} ${task.desc} ${task.how} ${task.output}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+
+    function render() {
+      const root = document.getElementById("roadmapRoot");
+      const jumpNav = document.getElementById("phaseJump");
+      const emptyState = document.getElementById("emptyState");
+
+      let totalTasks = 0;
+      let totalDone = 0;
+      let phasesDone = 0;
+      let nextStep = "All Done!";
+      let foundNext = false;
+      let visibleCount = 0;
+
+      // Compute summary metrics first
+      ROADMAP.forEach(phase => {
+        let pDone = 0;
+        phase.tasks.forEach(t => {
+          totalTasks++;
+          if (state.completed[t.id]) {
+            totalDone++;
+            pDone++;
+          } else if (!foundNext) {
+            nextStep = t.id;
+            foundNext = true;
+          }
+        });
+        if (pDone === phase.tasks.length) phasesDone++;
+      });
+
+      const pct = totalTasks ? Math.round((totalDone / totalTasks) * 100) : 0;
+      document.getElementById("overallText").textContent = `${totalDone} / ${totalTasks} tasks (${pct}%)`;
+      document.getElementById("overallFill").style.width = `${pct}%`;
+      document.getElementById("kpiPhases").textContent = `${phasesDone} / ${ROADMAP.length}`;
+      document.getElementById("kpiRemaining").textContent = String(totalTasks - totalDone);
+      document.getElementById("kpiNext").textContent = nextStep;
+
+      // Jump chips
+      jumpNav.innerHTML = ROADMAP.map(phase => {
+        const pTotal = phase.tasks.length;
+        const pDone = phase.tasks.filter(t => state.completed[t.id]).length;
+        const isPhaseDone = pDone === pTotal;
+        return `
+          <a href="#phase-${phase.id}" class="jump-chip ${isPhaseDone ? "done" : ""}">
+            <span>P${phase.num}</span>
+            <span class="jump-count">${pDone}/${pTotal}</span>
+          </a>
+        `;
+      }).join("");
+
+      // Phases & Todos
+      root.innerHTML = ROADMAP.map(phase => {
+        const pTotal = phase.tasks.length;
+        const pDone = phase.tasks.filter(t => state.completed[t.id]).length;
+        const pPct = pTotal ? Math.round((pDone / pTotal) * 100) : 0;
+        const isPhaseDone = pDone === pTotal;
+        const isCollapsed = Boolean(state.collapsed[phase.id]);
+
+        const visibleTasks = phase.tasks.filter(matchesFilter);
+        visibleCount += visibleTasks.length;
+        if (visibleTasks.length === 0 && (state.filter !== "all" || state.search.trim())) {
+          return "";
+        }
+
+        const tasksHtml = phase.tasks.map(task => {
+          const done = Boolean(state.completed[task.id]);
+          const expanded = Boolean(state.expandedTasks[task.id]);
+          const visible = matchesFilter(task);
+          const noteVal = state.notes[task.id] || "";
+
+          return `
+            <div class="todo-item ${done ? "completed" : ""} ${expanded ? "expanded" : ""} ${visible ? "" : "hidden-by-filter"}" data-task-id="${task.id}">
+              <button type="button" class="todo-btn" data-toggle="${task.id}" aria-pressed="${done}">
+                <span class="todo-btn-icon">${done ? "✓" : ""}</span>
+                <span>${done ? "Completed" : "Mark Done"}</span>
+              </button>
+
+              <div class="todo-main">
+                <div class="todo-head">
+                  <span class="step-code">${task.id}</span>
+                  <span class="todo-title">${escapeHtml(task.title)}</span>
+                  <span class="tag ${task.tagClass}">${escapeHtml(task.tag)}</span>
+                  ${task.isGate ? '<span class="tag tag-gate">Phase Gate</span>' : ""}
+                </div>
+                <p class="todo-desc">${escapeHtml(task.desc)}</p>
+
+                <div class="todo-details">
+                  <div class="detail-grid">
+                    <div class="detail-box">
+                      <div class="detail-box-label">Implementation Note</div>
+                      <div>${escapeHtml(task.how)}</div>
+                    </div>
+                    <div class="detail-box">
+                      <div class="detail-box-label">Deliverable / Output</div>
+                      <div><code>${escapeHtml(task.output)}</code></div>
+                    </div>
+                  </div>
+                  <input
+                    class="note-input"
+                    type="text"
+                    data-note="${task.id}"
+                    value="${escapeHtml(noteVal)}"
+                    placeholder="Personal note / dataset path / metric result for ${task.id}..."
+                  />
+                </div>
+              </div>
+
+              <button type="button" class="details-toggle" data-expand="${task.id}">
+                ${expanded ? "Hide" : "Details"}
+              </button>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <section id="phase-${phase.id}" class="phase-card ${isPhaseDone ? "phase-complete" : ""} ${isCollapsed ? "collapsed" : ""}">
+            <div class="phase-header" data-phase-toggle="${phase.id}">
+              <div class="phase-title-group">
+                <div class="phase-num">${isPhaseDone ? "✓" : phase.num}</div>
+                <div>
+                  <h2 class="phase-title">${escapeHtml(phase.title)}</h2>
+                  <p class="phase-subtitle">${escapeHtml(phase.subtitle)}</p>
+                </div>
+              </div>
+              <div class="phase-meta">
+                <div class="phase-progress-mini" title="${pPct}% complete">
+                  <div class="phase-progress-mini-fill" style="width: ${pPct}%"></div>
+                </div>
+                <span class="phase-counter">${pDone} / ${pTotal}</span>
+                <span class="chevron">▼</span>
+              </div>
+            </div>
+            <div class="phase-body">
+              <div class="phase-rule"><strong>Key Engineering Rule:</strong> ${escapeHtml(phase.rule)}</div>
+              <div class="todo-list">${tasksHtml}</div>
+              <div class="phase-gate-box">
+                <div><strong>Phase ${phase.num} Exit Gate:</strong> ${escapeHtml(phase.gate)}</div>
+              </div>
+            </div>
+          </section>
+        `;
+      }).join("");
+
+      emptyState.style.display = visibleCount === 0 ? "block" : "none";
+    }
+
+    // Event Delegation
+    document.getElementById("roadmapRoot").addEventListener("click", (e) => {
+      const toggleBtn = e.target.closest("[data-toggle]");
+      if (toggleBtn) {
+        const id = toggleBtn.getAttribute("data-toggle");
+        state.completed[id] = !state.completed[id];
+        saveState();
+        render();
+        return;
+      }
+
+      const expandBtn = e.target.closest("[data-expand]");
+      if (expandBtn) {
+        const id = expandBtn.getAttribute("data-expand");
+        state.expandedTasks[id] = !state.expandedTasks[id];
+        saveState();
+        render();
+        return;
+      }
+
+      const phaseHeader = e.target.closest("[data-phase-toggle]");
+      if (phaseHeader) {
+        const pid = phaseHeader.getAttribute("data-phase-toggle");
+        state.collapsed[pid] = !state.collapsed[pid];
+        saveState();
+        render();
+      }
+    });
+
+    document.getElementById("roadmapRoot").addEventListener("input", (e) => {
+      const noteInput = e.target.closest("[data-note]");
+      if (noteInput) {
+        const id = noteInput.getAttribute("data-note");
+        state.notes[id] = noteInput.value;
+        saveState();
+      }
+    });
+
+    // Filters & Search
+    document.querySelectorAll(".pill[data-filter]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill[data-filter]").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        state.filter = btn.getAttribute("data-filter");
+        saveState();
+        render();
+      });
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      state.search = e.target.value;
+      render();
+    });
+
+    // Global Toolbar Buttons
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", state.theme);
+      saveState();
+    });
+
+    document.getElementById("expandAllBtn").addEventListener("click", () => {
+      ROADMAP.forEach(p => {
+        state.collapsed[p.id] = false;
+        p.tasks.forEach(t => { state.expandedTasks[t.id] = true; });
+      });
+      saveState();
+      render();
+    });
+
+    document.getElementById("collapseAllBtn").addEventListener("click", () => {
+      ROADMAP.forEach(p => {
+        p.tasks.forEach(t => { state.expandedTasks[t.id] = false; });
+      });
+      saveState();
+      render();
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify({ completed: state.completed, notes: state.notes }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "project_roadmap_progress.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+
+    document.getElementById("importFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (imported.completed) state.completed = imported.completed;
+          if (imported.notes) state.notes = imported.notes;
+          saveState();
+          render();
+        } catch {
+          alert("Invalid JSON progress file.");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (confirm("Reset all completed task markers and personal notes?")) {
+        state.completed = {};
+        state.notes = {};
+        saveState();
+        render();
+      }
+    });
+
+    // Init
+    loadState();
+    document.querySelectorAll(".pill[data-filter]").forEach(p => {
+      p.classList.toggle("active", p.getAttribute("data-filter") === state.filter);
+    });
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Standardized Theory Examination Answer Sheet (A4)</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #111111;
+      background: #e5e7eb;
+    }
+
+    .toolbar {
+      max-width: 210mm;
+      margin: 12px auto;
+      padding: 10px 14px;
+      background: #111827;
+      color: #f9fafb;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .toolbar button {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .sheet {
+      width: 190mm;
+      height: 277mm;
+      margin: 10px auto 24px;
+      background: #ffffff;
+      position: relative;
+      padding: 8mm;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Corner fiducial markers for optional deskew / perspective alignment */
+    .fiducial {
+      position: absolute;
+      width: 5mm;
+      height: 5mm;
+      background: #000000;
+    }
+    .fiducial.tl { top: 2mm; left: 2mm; }
+    .fiducial.tr { top: 2mm; right: 2mm; }
+    .fiducial.bl { bottom: 2mm; left: 2mm; }
+    .fiducial.br { bottom: 2mm; right: 2mm; }
+
+    .header-box {
+      border: 1.5px solid #111111;
+      padding: 4mm 5mm;
+      margin-bottom: 3.5mm;
+    }
+
+    .header-title {
+      font-size: 13pt;
+      font-weight: 700;
+      text-align: center;
+      margin: 0 0 3mm;
+      letter-spacing: 0.02em;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1.2fr 0.9fr 0.7fr;
+      gap: 3mm;
+      font-size: 9.5pt;
+    }
+
+    .meta-field {
+      border-bottom: 1px solid #333333;
+      padding-bottom: 2px;
+    }
+
+    .instructions {
+      font-size: 8.5pt;
+      color: #374151;
+      margin-bottom: 3mm;
+      padding: 2mm 3mm;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+    }
+
+    /* Main writing frame: 14% left question margin + 86% clean writing body */
+    .writing-frame {
+      flex: 1;
+      border: 1.5px solid #111111;
+      display: grid;
+      grid-template-columns: 14% 86%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .margin-col {
+      border-right: 1.5px solid #111111;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .body-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .col-header {
+      height: 8mm;
+      border-bottom: 1.5px solid #111111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9pt;
+      font-weight: 700;
+      background: #f3f4f6;
+    }
+
+    .line-guides {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Ultra-faint guides keep handwriting straight without confusing TrOCR */
+    .guide-row {
+      flex: 1;
+      border-bottom: 0.4pt solid #e5e7eb;
+    }
+    .guide-row:last-child {
+      border-bottom: none;
+    }
+
+    .footer-note {
+      margin-top: 2.5mm;
+      font-size: 8pt;
+      color: #4b5563;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    @media print {
+      body { background: #ffffff; }
+      .toolbar { display: none; }
+      .sheet {
+        margin: 0;
+        box-shadow: none;
+        page-break-after: always;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span><strong>Standardized Answer Sheet Template (A4)</strong> &mdash; Print or Export to PDF (Scale: 100%, Margins: Default/10mm).</span>
+    <button type="button" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+
+  <div class="sheet">
+    <div class="fiducial tl"></div>
+    <div class="fiducial tr"></div>
+    <div class="fiducial bl"></div>
+    <div class="fiducial br"></div>
+
+    <div class="header-box">
+      <div class="header-title">THEORY EXAMINATION ANSWER SHEET (PILOT COLLECTION)</div>
+      <div class="meta-grid">
+        <div class="meta-field"><strong>Writer ID:</strong> _____________</div>
+        <div class="meta-field"><strong>Subject / Code:</strong> ___________</div>
+        <div class="meta-field"><strong>Sheet ID:</strong> _________</div>
+        <div class="meta-field"><strong>Page:</strong> ___ / ___</div>
+      </div>
+    </div>
+
+    <div class="instructions">
+      <strong>Instructions:</strong> (1) Use dark blue or black pen only. (2) Write the Question Number (e.g., <code>Q1</code>, <code>Q2</code>) <strong>inside the left Q. No. column</strong> when starting a new answer. (3) Write answers only inside the right Answer Area, leaving slight vertical spacing between lines. (4) Cross out mistakes with a single clean horizontal line.
+    </div>
+
+    <div class="writing-frame">
+      <div class="margin-col">
+        <div class="col-header">Q. No.</div>
+        <div class="line-guides" id="marginRows"></div>
+      </div>
+      <div class="body-col">
+        <div class="col-header">Answer Area (English Theory Responses)</div>
+        <div class="line-guides" id="bodyRows"></div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <span>CV-NLP Handwritten Exam Evaluation Project (Template v1)</span>
+      <span>Keep corner black squares visible when scanning or photographing.</span>
+    </div>
+  </div>
+
+  <script>
+    const ROW_COUNT = 24;
+    const marginRows = document.getElementById("marginRows");
+    const bodyRows = document.getElementById("bodyRows");
+    for (let i = 0; i < ROW_COUNT; i++) {
+      const m = document.createElement("div");
+      m.className = "guide-row";
+      marginRows.appendChild(m);
+
+      const b = document.createElement("div");
+      b.className = "guide-row";
+      bodyRows.appendChild(b);
+    }
+  </script>
+</body>
+</html>

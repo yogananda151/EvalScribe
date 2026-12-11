@@ -1,0 +1,34 @@
+# Phase 2 Computer Vision Pipeline Configuration
+ingestion:
+  dpi: 250
+  output_format: "png"
+  normalize_exif: true
+
+preprocessing:
+  # Keep binarization strictly for OpenCV layout/line masks, NEVER for TrOCR input crops
+  apply_denoise: true
+  apply_deskew: true
+  apply_clahe: true
+  clahe_clip_limit: 2.0
+  clahe_tile_grid_size: [8, 8]
+
+layout:
+  left_margin_ratio_range: [0.08, 0.22]
+  remove_ruled_lines_on_mask: true
+
+segmentation:
+  line_padding_px: 10
+  min_line_height_px: 18
+  max_aspect_ratio_before_split: 14.0
+
+trocr:
+  model_id: "microsoft/trocr-base-handwritten"
+  num_beams: 4
+  max_new_tokens: 64
+  device: "auto"
+
+confidence:
+  raw_word_uncertainty_threshold: 0.70
+  calibrated_error_prob_threshold: 0.30
+  rerecognition_num_beams: 6
+  max_rerecognition_attempts: 2
