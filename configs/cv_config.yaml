@@ -1,6 +1,7 @@
 # Phase 2 Computer Vision Pipeline Configuration
 ingestion:
   dpi: 250
+  max_long_edge_px: 2400
   output_format: "png"
   normalize_exif: true
 
@@ -13,7 +14,9 @@ preprocessing:
   clahe_tile_grid_size: [8, 8]
 
 layout:
-  left_margin_ratio_range: [0.08, 0.22]
+  blank_page_dark_pixel_threshold: 165
+  blank_page_min_dark_ratio: 0.0012
+  left_margin_ratio_range: [0.04, 0.22]
   remove_ruled_lines_on_mask: true
 
 segmentation:
