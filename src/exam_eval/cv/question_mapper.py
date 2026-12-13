@@ -9,7 +9,7 @@ from typing import Sequence
 from exam_eval.schemas import CharSpanMapping, RecognizedAnswer, RecognizedLine, ReviewStatus
 
 PAGE_FOOTER_RE = re.compile(
-    r"^\s*(?:page\s*)?\d+\s*(?:/|of)\s*(?:total\s*)?\d+\s*$",
+    r"^\s*(?:page\s*)?\d+\s*(?:[/|(\\1lI]\s*)?(?:of|total)\s*\d+\s*$",
     re.IGNORECASE,
 )
 
@@ -22,14 +22,19 @@ LINE_START_Q_RE = re.compile(
     r"^\s*(?:Q(?:uestion)?\.?\s*|Ans(?:wer)?\.?\s*)?(\d{1,2})\s*(?:([.):])\s+|\s+(?=[A-Za-z]))",
     re.IGNORECASE,
 )
+MISREAD_PREFIX_STRIP_RE = re.compile(
+    r"^\s*(?:(?:Q(?:uestion)?\.?\s*|Ans(?:wer)?\.?\s*)?\d{1,2}\s*[.):\-]?\s+|[^\s-]{1,4}\s*[.):]\s*|[A-Za-z]{1,3}-(?=[A-Za-z])|[a-z]{1,2}\s+(?=[A-Za-z]))",
+    re.IGNORECASE,
+)
 
 
 @dataclass
 class LineWithOptionalMarginText:
-    """Line recognition container pairing body text with optional left-margin text."""
+    """Line recognition container pairing body text with optional margin/prefix text."""
 
     line: RecognizedLine
     margin_text: str = ""
+    prefix_text: str = ""
 
 
 def is_page_footer(text: str) -> bool:
@@ -37,12 +42,31 @@ def is_page_footer(text: str) -> bool:
     return bool(PAGE_FOOTER_RE.match(text.strip()))
 
 
+def _strip_leading_question_marker(line_text: str) -> str:
+    """Remove a leading question number (or OCR-misread marker token) from body text."""
+    m_line = LINE_START_Q_RE.match(line_text)
+    if m_line:
+        return line_text[m_line.end() :].strip()
+    m_misread = MISREAD_PREFIX_STRIP_RE.match(line_text)
+    if m_misread:
+        return line_text[m_misread.end() :].strip()
+    return line_text.strip()
+
+
+def _starts_with_clean_prose_word(line_text: str) -> bool:
+    """Return True if line_text begins with a >=3-letter alphabetical word (not a misread Q-No)."""
+    no_bullet = re.sub(r'^[\s"\'.\-*]+', "", line_text)
+    return bool(re.match(r"^[A-Za-z]{3,}(?:\s|$)", no_bullet))
+
+
 def detect_question_transition(
     line_text: str,
     margin_text: str = "",
     valid_question_numbers: set[int] | None = None,
+    prefix_text: str = "",
+    allow_prefix_numbers: set[int] | None = None,
 ) -> tuple[str | None, str]:
-    """Detect a question marker from margin/line start and return (question_id, body_text)."""
+    """Detect a question marker from margin, prefix probe, or line start."""
     if margin_text.strip():
         m = MARGIN_Q_RE.match(margin_text.strip())
         if m:
@@ -53,6 +77,22 @@ def detect_question_transition(
     stripped = line_text.strip()
     if not stripped or is_page_footer(stripped):
         return None, stripped
+
+    # Un-squashed leftmost prefix crop is more reliable for leading digits than full-line OCR,
+    # unless full-line OCR already started cleanly with a >=3-letter prose word (e.g. "- This model").
+    if prefix_text.strip() and not _starts_with_clean_prose_word(stripped):
+        m_pref = LINE_START_Q_RE.match(prefix_text.strip()) or MARGIN_Q_RE.match(prefix_text.strip())
+        if m_pref:
+            q_num = int(m_pref.group(1))
+            valid_for_prefix = (
+                (valid_question_numbers is None or q_num in valid_question_numbers)
+                and (allow_prefix_numbers is None or q_num in allow_prefix_numbers)
+            )
+            if valid_for_prefix:
+                pref_tail = re.sub(r"[^A-Za-z]", "", prefix_text.strip()[m_pref.end() :])
+                if len(pref_tail) >= 3 and stripped.lower().startswith(pref_tail[:3].lower()):
+                    return f"Q{q_num}", stripped
+                return f"Q{q_num}", _strip_leading_question_marker(stripped)
 
     m_line = LINE_START_Q_RE.match(stripped)
     if m_line:
@@ -87,10 +127,20 @@ def group_lines_by_question(
         if is_page_footer(text):
             continue
 
+        # Once inside subjective questions, do not let noisy prefix probes jump back to ignored MCQs
+        allow_prefix = None
+        if ignore_mcq_numbers and active_qid is not None and int(active_qid[1:]) not in ignore_mcq_numbers:
+            if valid_question_numbers is not None:
+                allow_prefix = valid_question_numbers - ignore_mcq_numbers
+            else:
+                allow_prefix = set(range(1, 100)) - ignore_mcq_numbers
+
         detected_qid, cleaned_body = detect_question_transition(
             line_text=text,
             margin_text=item.margin_text,
             valid_question_numbers=valid_question_numbers,
+            prefix_text=item.prefix_text,
+            allow_prefix_numbers=allow_prefix,
         )
         if detected_qid is not None:
             active_qid = detected_qid

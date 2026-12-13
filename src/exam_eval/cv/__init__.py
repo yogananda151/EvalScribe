@@ -2,6 +2,7 @@
 
 from .ingestion import ingest_document, ingest_images, ingest_pdf
 from .layout import LayoutConfig, PageLayout, analyze_page_layout
+from .pipeline_cv import CVDocumentResult, run_cv_pipeline
 from .preprocess import (
     PreprocessConfig,
     PreprocessedPage,
@@ -15,8 +16,16 @@ from .question_mapper import (
     is_page_footer,
 )
 from .segmentation import LineSegment, SegmentationConfig, segment_page_lines
+from .trocr_recognizer import (
+    TrOCRConfig,
+    TrOCRPrediction,
+    TrOCRRecognizer,
+    aggregate_subword_confidences,
+    pad_line_for_aspect_ratio,
+)
 
 __all__ = [
+    "CVDocumentResult",
     "LayoutConfig",
     "LineSegment",
     "LineWithOptionalMarginText",
@@ -24,6 +33,10 @@ __all__ = [
     "PreprocessConfig",
     "PreprocessedPage",
     "SegmentationConfig",
+    "TrOCRConfig",
+    "TrOCRPrediction",
+    "TrOCRRecognizer",
+    "aggregate_subword_confidences",
     "analyze_page_layout",
     "build_ablation_variants",
     "detect_question_transition",
@@ -32,6 +45,8 @@ __all__ = [
     "ingest_images",
     "ingest_pdf",
     "is_page_footer",
+    "pad_line_for_aspect_ratio",
     "preprocess_page",
+    "run_cv_pipeline",
     "segment_page_lines",
 ]

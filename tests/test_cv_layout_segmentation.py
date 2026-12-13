@@ -71,7 +71,35 @@ def test_question_mapper_out_of_order_and_multipage() -> None:
     ]
 
     assert is_page_footer("1 / total 3") is True
+    assert is_page_footer("2 ( total 3") is True
+    assert is_page_footer("3 1 total 3") is True
     assert detect_question_transition("1-10, 11-20", valid_question_numbers=set(range(1, 36)))[0] is None
+
+    # Prefix probe recovers misread leading digits cleanly
+    qid_28, txt_28 = detect_question_transition(
+        "21 . Data pre-processing is used.",
+        prefix_text="28 . Data .",
+        valid_question_numbers=set(range(1, 36)),
+    )
+    assert qid_28 == "Q28"
+    assert txt_28 == "Data pre-processing is used."
+
+    qid_30, txt_30 = detect_question_transition(
+        "so-continuous attributes are discretized.",
+        prefix_text="30. Cont",
+        valid_question_numbers=set(range(1, 36)),
+    )
+    assert qid_30 == "Q30"
+    assert txt_30 == "continuous attributes are discretized."
+
+    # Bullet/dot misread in prefix must NOT override clean 3+ letter prose lines
+    qid_prose, txt_prose = detect_question_transition(
+        '" This model does not generalize well.',
+        prefix_text="1 . This .",
+        valid_question_numbers=set(range(1, 36)),
+    )
+    assert qid_prose is None
+    assert txt_prose == '" This model does not generalize well.'
 
     answers = group_lines_by_question(
         sample_lines,
