@@ -41,6 +41,7 @@ class RecognizedLine(BaseModel):
     line_confidence: float = Field(..., ge=0.0, le=1.0)
     word_confidences: list[WordConfidence] = Field(default_factory=list)
     reprocessed: bool = Field(default=False)
+    omission_suspected: bool = Field(default=False)
     needs_ocr_review: bool = Field(default=False)
 
 

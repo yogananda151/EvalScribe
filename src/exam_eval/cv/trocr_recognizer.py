@@ -3,14 +3,21 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Sequence
+from typing import TYPE_CHECKING, Any, Sequence
 
 import numpy as np
 from PIL import Image
 
 from exam_eval.schemas import RecognizedLine, WordConfidence
+from .confidence import (
+    ConfidenceCalibrator,
+    WordConfidenceFeatures,
+    compute_line_ink_stats,
+    compute_step_logit_stats,
+    extract_word_uncertainty_features,
+)
 from .segmentation import LineSegment
 
 
@@ -34,6 +41,8 @@ class TrOCRPrediction:
     text: str
     line_confidence: float
     word_confidences: list[WordConfidence]
+    word_features: list[WordConfidenceFeatures] = field(default_factory=list)
+    omission_suspected: bool = False
 
 
 def to_rgb_pil(image: Image.Image | np.ndarray | Path | str) -> Image.Image:
@@ -139,10 +148,12 @@ class TrOCRRecognizer:
         config: TrOCRConfig | None = None,
         processor: Any = None,
         model: Any = None,
+        calibrator: ConfidenceCalibrator | None = None,
     ) -> None:
         self.config = config or TrOCRConfig()
         self._processor = processor
         self._model = model
+        self.calibrator = calibrator
         self._device: str | None = None
 
     def load(self) -> None:
@@ -215,19 +226,30 @@ class TrOCRRecognizer:
             )
 
             seq_tensor = outputs.sequences[:, 1:]  # Drop decoder_start_token
+            raw_scores_tuple = getattr(outputs, "scores", None)
             for row_idx in range(seq_tensor.shape[0]):
                 raw_ids = seq_tensor[row_idx].tolist()
                 raw_scores = transition_scores[row_idx].tolist()
+                beam_row = (
+                    beam_indices[row_idx].tolist() if beam_indices is not None else None
+                )
 
                 kept_tokens: list[str] = []
                 kept_probs: list[float] = []
-                for tok_id, log_p in zip(raw_ids, raw_scores):
+                kept_entropies: list[float] = []
+                kept_margins: list[float] = []
+                for step_idx, (tok_id, log_p) in enumerate(zip(raw_ids, raw_scores)):
                     if tok_id in special_ids:
                         continue
                     tok_str = self._processor.tokenizer.convert_ids_to_tokens([tok_id])[0]
                     prob = math.exp(float(log_p)) if math.isfinite(float(log_p)) else 0.0
+                    ent, marg = compute_step_logit_stats(
+                        raw_scores_tuple, beam_row, row_idx, step_idx, prob
+                    )
                     kept_tokens.append(tok_str)
                     kept_probs.append(prob)
+                    kept_entropies.append(ent)
+                    kept_margins.append(marg)
 
                 decoded = self._processor.tokenizer.decode(
                     [tid for tid in raw_ids if tid not in special_ids],
@@ -238,11 +260,45 @@ class TrOCRRecognizer:
                     kept_probs,
                     uncertain_threshold=self.config.uncertain_word_threshold,
                 )
+                ink_stats = compute_line_ink_stats(chunk[row_idx], decoded)
+                word_feats = extract_word_uncertainty_features(
+                    kept_tokens,
+                    kept_probs,
+                    token_entropies=kept_entropies,
+                    token_margins=kept_margins,
+                    chars_per_100_ink_px=ink_stats.chars_per_100_ink_px,
+                )
+                if self.calibrator is not None:
+                    feat_map = {tuple(wf.token_indices): wf for wf in word_feats}
+                    calibrated_wcs: list[WordConfidence] = []
+                    for wc in word_confs:
+                        wf = feat_map.get(tuple(wc.token_indices))
+                        err_p = (
+                            self.calibrator.predict_error_prob(wf)
+                            if wf is not None
+                            else self.calibrator.predict_from_word_confidence(wc)
+                        )
+                        unc = (
+                            err_p >= self.calibrator.error_threshold
+                            or wc.raw_prob < self.config.uncertain_word_threshold
+                        )
+                        calibrated_wcs.append(
+                            wc.model_copy(
+                                update={
+                                    "calibrated_error_prob": round(err_p, 4),
+                                    "is_uncertain": unc,
+                                }
+                            )
+                        )
+                    word_confs = calibrated_wcs
+
                 results.append(
                     TrOCRPrediction(
                         text=decoded,
                         line_confidence=line_conf,
                         word_confidences=word_confs,
+                        word_features=word_feats,
+                        omission_suspected=ink_stats.omission_suspected,
                     )
                 )
 
@@ -299,7 +355,7 @@ class TrOCRRecognizer:
 
         recognized: list[tuple[RecognizedLine, str, str]] = []
         for idx, (seg, pred) in enumerate(zip(segments, body_preds)):
-            has_uncertain = any(w.is_uncertain for w in pred.word_confidences)
+            has_uncertain = any(w.is_uncertain for w in pred.word_confidences) or pred.omission_suspected
             line_model = RecognizedLine(
                 line_id=seg.line_id,
                 sheet_id=seg.sheet_id,
@@ -311,6 +367,7 @@ class TrOCRRecognizer:
                 line_confidence=pred.line_confidence,
                 word_confidences=pred.word_confidences,
                 reprocessed=False,
+                omission_suspected=pred.omission_suspected,
                 needs_ocr_review=has_uncertain,
             )
             recognized.append((line_model, margin_texts.get(idx, ""), prefix_texts.get(idx, "")))
