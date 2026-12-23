@@ -28,6 +28,7 @@ from train_trocr import (
     build_stroke_target_tensor,
     encode_char_stroke_code,
     encode_token_stroke_target,
+    resolve_trocr_special_tokens,
     select_decoder_supervision_layers,
 )
 
@@ -36,6 +37,19 @@ def test_trocr_default_max_new_tokens_is_128() -> None:
     assert TrOCRConfig().max_new_tokens == 128
     assert TROCR_MODEL_PRESETS["base"] == "microsoft/trocr-base-handwritten"
     assert TROCR_MODEL_PRESETS["large"] == "microsoft/trocr-large-handwritten"
+
+
+def test_resolve_trocr_special_tokens_preserves_pretrained_ids() -> None:
+    from types import SimpleNamespace
+
+    cfg = SimpleNamespace(
+        decoder_start_token_id=None,
+        pad_token_id=None,
+        eos_token_id=None,
+        decoder=SimpleNamespace(decoder_start_token_id=2, pad_token_id=1, eos_token_id=2),
+    )
+    tok = SimpleNamespace(cls_token_id=0, pad_token_id=1, sep_token_id=2, eos_token_id=2)
+    assert resolve_trocr_special_tokens(cfg, tok) == (2, 1, 2)
 
 
 def test_detect_ocr_output_failures() -> None:

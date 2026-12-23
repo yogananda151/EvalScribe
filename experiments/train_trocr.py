@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import random
 import time
 from pathlib import Path
@@ -301,6 +302,27 @@ def augment_handwriting_crop(
     return img
 
 
+def resolve_trocr_special_tokens(model_cfg: Any, tokenizer: Any) -> tuple[int, int, int]:
+    """Preserve pretrained TrOCR special token IDs instead of forcing cls_token_id (0).
+
+    Note: ``microsoft/trocr-*-handwritten`` checkpoints use ``decoder_start_token_id=2``
+    (``</s>``), ``eos_token_id=2``, and ``pad_token_id=1``. Overwriting ``decoder_start_token_id``
+    to ``0`` (``<s>``) mismatches pretrained weights and generation_config.json.
+    """
+    dec_cfg = getattr(model_cfg, "decoder", None)
+
+    def _pick(attr: str, fallback: int) -> int:
+        val = getattr(model_cfg, attr, None)
+        if val is None and dec_cfg is not None:
+            val = getattr(dec_cfg, attr, None)
+        return int(val) if val is not None else int(fallback)
+
+    pad_id = _pick("pad_token_id", getattr(tokenizer, "pad_token_id", 1))
+    eos_id = _pick("eos_token_id", getattr(tokenizer, "eos_token_id", getattr(tokenizer, "sep_token_id", 2)))
+    dec_start_id = _pick("decoder_start_token_id", eos_id)
+    return dec_start_id, pad_id, eos_id
+
+
 def build_label_tensor(
     token_ids: Sequence[Sequence[int]],
     pad_token_id: int,
@@ -556,10 +578,15 @@ def train_and_evaluate(
         # 2. Load processor & model for fine-tuning
         processor = TrOCRProcessor.from_pretrained(base_model_id)
         model = VisionEncoderDecoderModel.from_pretrained(base_model_id)
-        model.config.decoder_start_token_id = processor.tokenizer.cls_token_id
-        model.config.pad_token_id = processor.tokenizer.pad_token_id
-        model.config.eos_token_id = processor.tokenizer.sep_token_id
+        dec_start_id, pad_id, eos_id = resolve_trocr_special_tokens(model.config, processor.tokenizer)
+        model.config.decoder_start_token_id = dec_start_id
+        model.config.pad_token_id = pad_id
+        model.config.eos_token_id = eos_id
         model.config.vocab_size = model.config.decoder.vocab_size
+        if getattr(model, "generation_config", None) is not None:
+            model.generation_config.decoder_start_token_id = dec_start_id
+            model.generation_config.pad_token_id = pad_id
+            model.generation_config.eos_token_id = eos_id
         # Keep FP32 master weights for safe CUDA AMP GradScaler
         model = model.float().to(device)
 
@@ -591,7 +618,8 @@ def train_and_evaluate(
 
         opt_params = list(model.parameters()) + (list(aux_head.parameters()) if aux_head is not None else [])
         optimizer = torch.optim.AdamW(opt_params, lr=lr, weight_decay=0.01)
-        total_steps = max(1, (len(train_loader) // max(1, grad_accum)) * epochs)
+        steps_per_epoch = max(1, math.ceil(len(train_loader) / max(1, grad_accum)))
+        total_steps = max(1, steps_per_epoch * epochs)
         scheduler = get_linear_schedule_with_warmup(optimizer, int(total_steps * 0.1), total_steps)
         scaler = torch.amp.GradScaler("cuda", enabled=(device.startswith("cuda")))
 
@@ -656,6 +684,8 @@ def train_and_evaluate(
             )
             val_rec._device = device
             val_m = evaluate_trocr_on_samples(val_rec, val_samples)
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
             history.append({"epoch": epoch, "train_loss": avg_loss, "val": val_m})
             tracker.log_metrics(
                 {
