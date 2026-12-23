@@ -290,7 +290,7 @@ def train_and_evaluate(
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
-        # 2. Initialize 4-class model preserving pretrained DeBERTa encoder backbone
+        # 2. Initialize 4-class model in FP32 master weights for safe CUDA AMP GradScaler
         tokenizer = AutoTokenizer.from_pretrained(base_model_id)
         model = AutoModelForSequenceClassification.from_pretrained(
             base_model_id,
@@ -298,7 +298,7 @@ def train_and_evaluate(
             id2label=ID2LABEL,
             label2id=LABEL2ID,
             ignore_mismatched_sizes=True,
-        ).to(device)
+        ).float().to(device)
 
         train_loader = DataLoader(
             RubricPairDataset(train_rows),

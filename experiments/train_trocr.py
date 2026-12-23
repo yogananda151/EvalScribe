@@ -273,7 +273,8 @@ def train_and_evaluate(
         model.config.pad_token_id = processor.tokenizer.pad_token_id
         model.config.eos_token_id = processor.tokenizer.sep_token_id
         model.config.vocab_size = model.config.decoder.vocab_size
-        model.to(device)
+        # Keep FP32 master weights for safe CUDA AMP GradScaler
+        model = model.float().to(device)
 
         train_loader = DataLoader(
             TrOCRLineDataset(train_samples, augment=True, aspect_pad_max_ratio=10.0, seed=seed),
