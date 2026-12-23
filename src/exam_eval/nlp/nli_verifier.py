@@ -49,15 +49,39 @@ def _softmax(logits: np.ndarray) -> np.ndarray:
     return exps / np.sum(exps, axis=-1, keepdims=True)
 
 
-def _resolve_nli_label_indices(id2label: dict[Any, str]) -> tuple[int, int, int]:
-    """Read model.config.id2label dynamically so any NLI checkpoint label order works."""
-    normalized = {int(k): str(v).lower() for k, v in id2label.items()}
+FOUR_WAY_LABEL_NAMES = (
+    CriterionSupportStatus.SUPPORTED.value,
+    CriterionSupportStatus.PARTIALLY_SUPPORTED.value,
+    CriterionSupportStatus.NOT_ESTABLISHED.value,
+    CriterionSupportStatus.CONTRADICTED.value,
+)
+
+
+def _resolve_model_label_map(id2label: dict[Any, str]) -> tuple[str, dict[str, int]]:
+    """Detect whether checkpoint is 3-class MNLI or 4-class fine-tuned rubric NLI."""
+    normalized = {int(k): str(v).lower().strip() for k, v in id2label.items()}
+
+    if all(name in normalized.values() for name in FOUR_WAY_LABEL_NAMES):
+        idx_map = {
+            name: next(idx for idx, lbl in normalized.items() if lbl == name)
+            for name in FOUR_WAY_LABEL_NAMES
+        }
+        return "4way", idx_map
+
     ent_idx = next((idx for idx, lbl in normalized.items() if "entail" in lbl), None)
     neu_idx = next((idx for idx, lbl in normalized.items() if "neutral" in lbl), None)
     con_idx = next((idx for idx, lbl in normalized.items() if "contradict" in lbl), None)
     if ent_idx is None or neu_idx is None or con_idx is None:
         raise ValueError(f"Could not resolve NLI labels from id2label={id2label}")
-    return ent_idx, neu_idx, con_idx
+    return "3way", {"entailment": ent_idx, "neutral": neu_idx, "contradiction": con_idx}
+
+
+def _resolve_nli_label_indices(id2label: dict[Any, str]) -> tuple[int, int, int]:
+    """Read model.config.id2label dynamically for 3-class MNLI checkpoints."""
+    mode, idx_map = _resolve_model_label_map(id2label)
+    if mode != "3way":
+        raise ValueError(f"Expected 3-class MNLI id2label, got 4-class: {id2label}")
+    return idx_map["entailment"], idx_map["neutral"], idx_map["contradiction"]
 
 
 class NLIVerifier:
@@ -73,13 +97,16 @@ class NLIVerifier:
         self._tokenizer = tokenizer
         self._model = model
         self._device: str | None = None
-        self._label_indices: tuple[int, int, int] | None = None
+        self._label_mode: str | None = None
+        self._label_map: dict[str, int] | None = None
 
     def load(self) -> None:
         """Lazy-load NLI tokenizer and sequence classification model (offline cache first)."""
         if self._tokenizer is not None and self._model is not None:
-            if self._label_indices is None:
-                self._label_indices = _resolve_nli_label_indices(self._model.config.id2label)
+            if self._label_map is None:
+                self._label_mode, self._label_map = _resolve_model_label_map(
+                    self._model.config.id2label
+                )
             return
 
         import torch
@@ -103,7 +130,7 @@ class NLIVerifier:
 
         self._model.to(self._device)
         self._model.eval()
-        self._label_indices = _resolve_nli_label_indices(self._model.config.id2label)
+        self._label_mode, self._label_map = _resolve_model_label_map(self._model.config.id2label)
 
     def verify_pairs(self, pairs: Sequence[tuple[str, str]]) -> list[NLIResult]:
         """Score a batch of (premise, hypothesis) pairs into NLIResult objects."""
@@ -112,7 +139,8 @@ class NLIVerifier:
         self.load()
         import torch
 
-        ent_idx, neu_idx, con_idx = self._label_indices  # type: ignore[misc]
+        mode = self._label_mode or "3way"
+        lmap = self._label_map or {}
         device = self._device or "cpu"
         bs = max(1, self.config.batch_size)
         results: list[NLIResult] = []
@@ -138,13 +166,27 @@ class NLIVerifier:
 
             probs = _softmax(logits)
             for row in probs:
-                e_p = float(row[ent_idx])
-                n_p = float(row[neu_idx])
-                c_p = float(row[con_idx])
-                # Re-normalize tiny rounding drift to satisfy NLIResult simplex tolerance
+                if mode == "4way":
+                    p_sup = float(row[lmap["supported"]])
+                    p_par = float(row[lmap["partially_supported"]])
+                    p_not = float(row[lmap["not_established"]])
+                    p_con = float(row[lmap["contradicted"]])
+                    raw_4 = [p_sup, p_par, p_not, p_con]
+                    status = CriterionSupportStatus(FOUR_WAY_LABEL_NAMES[int(np.argmax(raw_4))])
+                    # Project 4-class probs cleanly onto NLIResult's 3-way simplex invariant
+                    e_p = p_sup + 0.5 * p_par
+                    n_p = p_not + 0.5 * p_par
+                    c_p = p_con
+                else:
+                    e_p = float(row[lmap["entailment"]])
+                    n_p = float(row[lmap["neutral"]])
+                    c_p = float(row[lmap["contradiction"]])
+                    status = None
+
                 total = e_p + n_p + c_p
                 e_p, n_p, c_p = e_p / total, n_p / total, c_p / total
-                status = map_nli_probs_to_status(e_p, n_p, c_p, config=self.config)
+                if status is None:
+                    status = map_nli_probs_to_status(e_p, n_p, c_p, config=self.config)
                 results.append(
                     NLIResult(
                         entailment_prob=e_p,
