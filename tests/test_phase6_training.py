@@ -20,7 +20,9 @@ from phase6_summary import build_phase6_memo
 from train_nli import (
     compute_4class_metrics,
     compute_class_weights,
+    format_nli_premise,
     prepare_scientsbank_splits,
+    tune_class_multipliers,
 )
 from train_trocr import (
     augment_handwriting_crop,
@@ -104,6 +106,26 @@ def test_train_nli_splits_weights_and_metrics() -> None:
     assert m["n"] == 4
     assert 0.0 < m["macro_f1"] < 1.0
     assert m["per_class_f1"]["partially_supported"] == pytest.approx(1.0)
+
+    # Question-aware premise formatting
+    q_prem = format_nli_premise("It uses energy.", question="Why does active transport need ATP?", use_question_context=True)
+    assert q_prem.startswith("Question: Why does active transport need ATP?\nStudent answer: It uses energy.")
+    assert format_nli_premise("It uses energy.", question="Ignored?", use_question_context=False) == "It uses energy."
+
+    # Post-hoc validation multiplier tuning improves suppressed minority class Macro-F1
+    probs = np.array([
+        [0.80, 0.10, 0.05, 0.05],
+        [0.55, 0.40, 0.03, 0.02],
+        [0.52, 0.43, 0.03, 0.02],
+        [0.05, 0.10, 0.80, 0.05],
+        [0.05, 0.05, 0.10, 0.80],
+    ])
+    golds = ["supported", "partially_supported", "partially_supported", "not_established", "contradicted"]
+    raw_f1 = compute_4class_metrics(golds, [["supported", "partially_supported", "not_established", "contradicted"][int(i)] for i in np.argmax(probs, axis=1)])["macro_f1"]
+    mults = tune_class_multipliers(probs, golds)
+    tuned_f1 = compute_4class_metrics(golds, [["supported", "partially_supported", "not_established", "contradicted"][int(i)] for i in np.argmax(probs * np.asarray(mults)[None, :], axis=1)])["macro_f1"]
+    assert tuned_f1 > raw_f1
+    assert mults[1] / mults[0] > 1.0
 
 
 def test_train_trocr_augment_labels_and_extra_csv(tmp_path: Path) -> None:
