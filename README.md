@@ -44,7 +44,6 @@ Designed for **Windows ARM64 (`Snapdragon X Elite`, 16 GB shared RAM, no NVIDIA 
 ---
 
 ## Repository Structure
-
 ```text
 EvalScribe/
 ├── pyproject.toml                       # Package & modular extras ([dev], [cv], [nlp], [backend])

@@ -1,13 +1,8 @@
-"""Phase 2 (P2.1): Document ingestion converting PDFs and scans into ordered PageImages."""
-
 from __future__ import annotations
-
 from pathlib import Path
 from typing import Sequence
-
 import pymupdf
 from PIL import Image, ImageOps
-
 from exam_eval.schemas import PageImage
 
 SUPPORTED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp"}
