@@ -21,6 +21,11 @@ from datasets import load_from_disk
 from scipy.stats import pearsonr, spearmanr
 from sklearn.metrics import cohen_kappa_score
 
+from exam_eval.metrics import (
+    bootstrap_ci_95,
+    paired_bootstrap_diff_ci,
+    paired_wilcoxon_test,
+)
 from exam_eval.nlp import (
     LLMConfig,
     LLMEvaluator,
@@ -175,6 +180,9 @@ def evaluate_mohler_grading(
 
     offline_sec = round(time.perf_counter() - t_off, 2)
 
+    sbert_abs_err = np.abs(np.asarray(gold_scores) - np.asarray(sbert_preds)).tolist()
+    nli_abs_err = np.abs(np.asarray(gold_scores) - np.asarray(nli_det_preds)).tolist()
+
     results: dict = {
         "dataset": "nkazi/MohlerASAG",
         "split": "open_ended",
@@ -185,6 +193,16 @@ def evaluate_mohler_grading(
             "nli_plus_deterministic_scorer": compute_grading_metrics(
                 gold_scores, nli_det_preds, max_score=5.0
             ),
+        },
+        "mae_bootstrap_ci_95": {
+            "sbert_cosine_only": bootstrap_ci_95(sbert_abs_err),
+            "nli_plus_deterministic_scorer": bootstrap_ci_95(nli_abs_err),
+        },
+        "statistical_comparisons": {
+            "nli_vs_sbert_abs_error": {
+                "bootstrap_diff": paired_bootstrap_diff_ci(sbert_abs_err, nli_abs_err),
+                "wilcoxon": paired_wilcoxon_test(sbert_abs_err, nli_abs_err),
+            }
         },
     }
 
@@ -228,6 +246,16 @@ def evaluate_mohler_grading(
         results["baselines"]["criterion_grounded_llm_plus_scorer"] = {
             **compute_grading_metrics(gold_scores, grounded_preds, max_score=5.0),
             "json_parse_rate": round(json_ok / max(1, len(prepared_items)), 4),
+        }
+        holistic_abs_err = np.abs(np.asarray(gold_scores) - np.asarray(holistic_preds)).tolist()
+        grounded_abs_err = np.abs(np.asarray(gold_scores) - np.asarray(grounded_preds)).tolist()
+        results["mae_bootstrap_ci_95"]["holistic_direct_llm"] = bootstrap_ci_95(holistic_abs_err)
+        results["mae_bootstrap_ci_95"]["criterion_grounded_llm_plus_scorer"] = bootstrap_ci_95(
+            grounded_abs_err
+        )
+        results["statistical_comparisons"]["grounded_vs_holistic_abs_error"] = {
+            "bootstrap_diff": paired_bootstrap_diff_ci(holistic_abs_err, grounded_abs_err),
+            "wilcoxon": paired_wilcoxon_test(holistic_abs_err, grounded_abs_err),
         }
         print(f"[Holistic LLM] {results['baselines']['holistic_direct_llm']}")
         print(

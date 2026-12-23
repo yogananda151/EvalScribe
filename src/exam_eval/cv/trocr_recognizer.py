@@ -27,7 +27,7 @@ class TrOCRConfig:
 
     model_id: str = "microsoft/trocr-base-handwritten"
     num_beams: int = 4
-    max_new_tokens: int = 64
+    max_new_tokens: int = 128
     batch_size: int = 4
     device: str = "auto"
     aspect_pad_max_ratio: float | None = None
