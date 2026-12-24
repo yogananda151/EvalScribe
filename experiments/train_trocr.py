@@ -13,6 +13,7 @@ import csv
 import json
 import math
 import random
+import shutil
 import time
 from pathlib import Path
 from typing import Any, Sequence
@@ -428,14 +429,34 @@ def _collect_split_samples(
     max_pages: int,
     variant: str = "clahe",
     manifest_path: Path = SMHD_MANIFEST_PATH,
+    cache_dir: Path | None = None,
 ) -> list[dict[str, Any]]:
+    """Collect aligned SMHD line crops, caching them on disk when ``cache_dir`` is set."""
+    if cache_dir is not None:
+        split_cache = cache_dir / f"{split}_p{max_pages}_{variant}"
+        index_path = split_cache / "index.json"
+        if index_path.exists():
+            cached_rows = json.loads(index_path.read_text(encoding="utf-8"))
+            if cached_rows and all(Path(r["crop_path"]).exists() for r in cached_rows):
+                print(f"[TrOCR Cache] Loaded {len(cached_rows)} {split} lines from {split_cache}", flush=True)
+                return [
+                    {
+                        "sample_id": r["sample_id"],
+                        "line_id": r["line_id"],
+                        "gt_text": r["gt_text"],
+                        "crop_path": r["crop_path"],
+                        "image": None,
+                    }
+                    for r in cached_rows
+                ]
+
     raw_items = collect_aligned_smhd_lines(
         manifest_path=manifest_path,
         split=split,
         max_pages=max_pages,
         exclude_strikeouts=True,
     )
-    return [
+    items = [
         {
             "sample_id": r["sample_id"],
             "line_id": r["line_id"],
@@ -446,6 +467,28 @@ def _collect_split_samples(
         for r in raw_items
         if r["gt_text"].strip()
     ]
+
+    if cache_dir is not None and items:
+        split_cache = cache_dir / f"{split}_p{max_pages}_{variant}"
+        split_cache.mkdir(parents=True, exist_ok=True)
+        index_rows: list[dict[str, Any]] = []
+        for idx, item in enumerate(items):
+            crop_p = split_cache / f"{idx:05d}.png"
+            to_rgb_pil(item["image"]).save(crop_p)
+            item["crop_path"] = str(crop_p)
+            item["image"] = None
+            index_rows.append(
+                {
+                    "sample_id": item["sample_id"],
+                    "line_id": item["line_id"],
+                    "gt_text": item["gt_text"],
+                    "crop_path": str(crop_p).replace("\\", "/"),
+                }
+            )
+        (split_cache / "index.json").write_text(json.dumps(index_rows, indent=2), encoding="utf-8")
+        print(f"[TrOCR Cache] Saved {len(index_rows)} {split} lines -> {split_cache}", flush=True)
+
+    return items
 
 
 def evaluate_trocr_on_samples(
@@ -484,6 +527,10 @@ def train_and_evaluate(
     lr: float = 3e-5,
     max_target_length: int = 128,
     eval_num_beams: int = 4,
+    val_num_beams: int = 1,
+    eval_batch_size: int = 8,
+    cache_dir: Path | None = None,
+    drive_backup_dir: Path | None = None,
     aux_stroke_loss: bool = False,
     aux_stroke_weight: float = 0.05,
     aux_max_chars_per_token: int = 8,
@@ -500,9 +547,9 @@ def train_and_evaluate(
     if device == "cpu":
         torch.set_num_threads(4)
 
-    train_samples = _collect_split_samples("train", max_pages=train_pages, variant=variant)
-    val_samples = _collect_split_samples("val", max_pages=val_pages, variant=variant)
-    test_samples = _collect_split_samples("test", max_pages=test_pages, variant=variant)
+    train_samples = _collect_split_samples("train", max_pages=train_pages, variant=variant, cache_dir=cache_dir)
+    val_samples = _collect_split_samples("val", max_pages=val_pages, variant=variant, cache_dir=cache_dir)
+    test_samples = _collect_split_samples("test", max_pages=test_pages, variant=variant, cache_dir=cache_dir)
 
     if extra_train_csv is not None:
         extras = load_extra_csv_samples(extra_train_csv)
@@ -549,6 +596,11 @@ def train_and_evaluate(
             }
         )
 
+        def _persist_report(payload: dict[str, Any]) -> None:
+            report_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+            if drive_backup_dir is not None and drive_backup_dir.exists():
+                shutil.copy2(report_path, drive_backup_dir / report_path.name)
+
         # 1. Baseline Model 1 evaluation on held-out SMHD test split
         print(f"[TrOCR] Evaluating Model 1 ({base_model_id}) on {len(test_samples)} held-out test lines...", flush=True)
         m1_rec = TrOCRRecognizer(
@@ -556,7 +608,7 @@ def train_and_evaluate(
                 model_id=base_model_id,
                 num_beams=eval_num_beams,
                 max_new_tokens=max_target_length,
-                batch_size=max(4, batch_size),
+                batch_size=max(batch_size, eval_batch_size),
                 device=device,
                 aspect_pad_max_ratio=10.0,
             )
@@ -663,9 +715,11 @@ def train_and_evaluate(
                 if step_idx % max(1, grad_accum) == 0 or step_idx == len(train_loader):
                     scaler.unscale_(optimizer)
                     torch.nn.utils.clip_grad_norm_(opt_params, 1.0)
+                    prev_scale = scaler.get_scale() if device.startswith("cuda") else 1.0
                     scaler.step(optimizer)
                     scaler.update()
-                    scheduler.step()
+                    if (not device.startswith("cuda")) or scaler.get_scale() >= prev_scale:
+                        scheduler.step()
                     optimizer.zero_grad(set_to_none=True)
 
             avg_loss = round(running_loss / max(1, len(train_loader)), 4)
@@ -673,9 +727,9 @@ def train_and_evaluate(
             val_rec = TrOCRRecognizer(
                 TrOCRConfig(
                     model_id=base_model_id,
-                    num_beams=eval_num_beams,
+                    num_beams=val_num_beams,
                     max_new_tokens=max_target_length,
-                    batch_size=max(4, batch_size),
+                    batch_size=max(batch_size, eval_batch_size),
                     device=device,
                     aspect_pad_max_ratio=10.0,
                 ),
@@ -697,7 +751,7 @@ def train_and_evaluate(
                 step=epoch,
             )
             print(
-                f"[Epoch {epoch}/{epochs}] loss={avg_loss:.4f} | val_CER={val_m['cer']:.4f} | "
+                f"[Epoch {epoch}/{epochs}] loss={avg_loss:.4f} | val_CER(b={val_num_beams})={val_m['cer']:.4f} | "
                 f"val_WER={val_m['wer']:.4f} | TechErr={val_m['tech_term_error_rate']:.4f}",
                 flush=True,
             )
@@ -707,6 +761,29 @@ def train_and_evaluate(
                 model.save_pretrained(best_dir)
                 processor.save_pretrained(best_dir)
 
+            _persist_report(
+                {
+                    "task": "P6.2_trocr_model2_smhd",
+                    "status": f"in_progress_epoch_{epoch}_of_{epochs}",
+                    "base_model_id": base_model_id,
+                    "model_size": model_size,
+                    "checkpoint_dir": str(best_dir).replace("\\", "/"),
+                    "variant": variant,
+                    "max_target_length": max_target_length,
+                    "val_num_beams": val_num_beams,
+                    "eval_num_beams": eval_num_beams,
+                    "aux_stroke_loss": aux_stroke_loss,
+                    "aux_stroke_weight": aux_stroke_weight if aux_stroke_loss else 0.0,
+                    "aux_max_chars_per_token": aux_max_chars_per_token if aux_stroke_loss else 0,
+                    "aux_layers": aux_layers,
+                    "device": device,
+                    "best_val_cer": round(best_val_cer, 4),
+                    "split_hashes": split_hashes,
+                    "history": history,
+                    "model1_pretrained_test": m1_test,
+                }
+            )
+
         train_sec = round(time.perf_counter() - t0, 2)
 
         # 3. Reload best checkpoint and evaluate Model 2 on held-out SMHD test split
@@ -715,7 +792,7 @@ def train_and_evaluate(
                 model_id=str(best_dir),
                 num_beams=eval_num_beams,
                 max_new_tokens=max_target_length,
-                batch_size=max(4, batch_size),
+                batch_size=max(batch_size, eval_batch_size),
                 device=device,
                 aspect_pad_max_ratio=10.0,
             )
@@ -748,11 +825,14 @@ def train_and_evaluate(
 
         report = {
             "task": "P6.2_trocr_model2_smhd",
+            "status": "completed",
             "base_model_id": base_model_id,
             "model_size": model_size,
             "checkpoint_dir": str(best_dir).replace("\\", "/"),
             "variant": variant,
             "max_target_length": max_target_length,
+            "val_num_beams": val_num_beams,
+            "eval_num_beams": eval_num_beams,
             "aux_stroke_loss": aux_stroke_loss,
             "aux_stroke_weight": aux_stroke_weight if aux_stroke_loss else 0.0,
             "aux_max_chars_per_token": aux_max_chars_per_token if aux_stroke_loss else 0,
@@ -767,7 +847,7 @@ def train_and_evaluate(
             "deltas": deltas,
             "statistical_significance": significance,
         }
-        report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        _persist_report(report)
         tracker.log_artifact(report_path)
         print(f"Saved Phase 6 TrOCR report -> {report_path}", flush=True)
         return report
@@ -790,6 +870,10 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=3e-5)
     parser.add_argument("--max-target-length", type=int, default=128)
     parser.add_argument("--eval-num-beams", type=int, default=4)
+    parser.add_argument("--val-num-beams", type=int, default=1, help="Beam width for intermediate epoch validation (1=fast greedy).")
+    parser.add_argument("--eval-batch-size", type=int, default=8)
+    parser.add_argument("--cache-dir", default=None, help="Cache aligned SMHD line crops on disk for reuse across runs.")
+    parser.add_argument("--drive-backup-dir", default=None, help="Optional folder to mirror incremental epoch JSON reports after every epoch.")
     parser.add_argument("--aux-stroke-loss", action="store_true", help="Enable training-time-only auxiliary stroke-direction supervision.")
     parser.add_argument("--aux-stroke-weight", type=float, default=0.05)
     parser.add_argument("--aux-max-chars-per-token", type=int, default=8)
@@ -812,6 +896,10 @@ def main() -> None:
         lr=args.lr,
         max_target_length=args.max_target_length,
         eval_num_beams=args.eval_num_beams,
+        val_num_beams=args.val_num_beams,
+        eval_batch_size=args.eval_batch_size,
+        cache_dir=Path(args.cache_dir) if args.cache_dir else None,
+        drive_backup_dir=Path(args.drive_backup_dir) if args.drive_backup_dir else None,
         aux_stroke_loss=args.aux_stroke_loss,
         aux_stroke_weight=args.aux_stroke_weight,
         aux_max_chars_per_token=args.aux_max_chars_per_token,

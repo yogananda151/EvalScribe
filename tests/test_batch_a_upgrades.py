@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -192,3 +193,31 @@ def test_augment_handwriting_crop_preserves_shape_and_is_deterministic() -> None
     assert out1.size == base.size
     assert out1.mode == "RGB"
     assert np.array_equal(np.asarray(out1), np.asarray(out2))
+
+
+def test_collect_split_samples_disk_cache_roundtrip(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import train_trocr
+
+    calls = 0
+
+    def _fake_collect(manifest_path, split, max_pages, exclude_strikeouts):
+        nonlocal calls
+        calls += 1
+        return [
+            {
+                "sample_id": "s1",
+                "line_id": "s1_l1",
+                "gt_text": "gradient descent",
+                "variants": {"clahe": np.full((32, 120), 240, dtype=np.uint8)},
+            }
+        ]
+
+    monkeypatch.setattr(train_trocr, "collect_aligned_smhd_lines", _fake_collect)
+    cache_dir = tmp_path / "cache"
+    first = train_trocr._collect_split_samples("val", max_pages=2, variant="clahe", cache_dir=cache_dir)
+    second = train_trocr._collect_split_samples("val", max_pages=2, variant="clahe", cache_dir=cache_dir)
+
+    assert calls == 1
+    assert len(first) == 1 and len(second) == 1
+    assert first[0]["gt_text"] == "gradient descent"
+    assert Path(second[0]["crop_path"]).exists()
